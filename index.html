@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Google Maps Business Scraper Pro</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0b0e14;
+    --surface: #111620;
+    --surface2: #171d2b;
+    --border: #1e2840;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .header-nav {
+    display: flex;
+    gap: 6px;
+  }
+  .nav-btn {
+    padding: 7px 16px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .nav-btn.active, .nav-btn:hover {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--accent);
+  }
+  .nav-btn.active { color: var(--accent); }
+
+  /* LAYOUT */
+  .app {
+    display: flex;
+    gap: 0;
+    height: calc(100vh - 57px);
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 340px;
+    min-width: 340px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .sidebar-section {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  label.field-label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-weight: 600;
+  }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    padding: 9px 12px;
+    outline: none;
+    transition: border 0.15s;
+    margin-bottom: 10px;
+    appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  select option { background: #1a2035; }
+
+  /* CHECKBOXES */
+  .check-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 500;
+    user-select: none;
+  }
+  .check-item:hover { border-color: var(--accent); color: var(--text); }
+  .check-item.checked {
+    border-color: var(--accent);
+    background: rgba(59,130,246,0.08);
+    color: var(--accent);
+  }
+  .check-item input { display: none; }
+  .check-box {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 9px;
+    transition: all 0.15s;
+  }
+  .check-item.checked .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* BUTTONS */
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 9px;
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.12s;
+    letter-spacing: 0.01em;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    padding: 8px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* MAIN CONTENT */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* TABS */
+  .view { display: none; flex-direction: column; height: 100%; }
+  .view.active { display: flex; }
+
+  /* RESULTS TOOLBAR */
+  .results-toolbar {
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .results-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+  .badge-blue { background: rgba(59,130,246,0.15); color: var(--accent); border: 1px solid rgba(59,130,246,0.3); }
+  .badge-green { background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+  .badge-yellow { background: rgba(245,158,11,0.12); color: var(--yellow); border: 1px solid rgba(245,158,11,0.25); }
+  .badge-red { background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+
+  .toolbar-actions { display: flex; gap: 8px; }
+
+  /* TABLE */
+  .table-wrap {
+    flex: 1;
+    overflow: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+  thead {
+    background: var(--surface2);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  th {
+    padding: 11px 14px;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  tr:hover td { background: rgba(255,255,255,0.025); }
+  td.wrap { white-space: normal; max-width: 220px; }
+
+  /* STATUS PILLS */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pill-green { background: rgba(34,197,94,0.12); color: var(--green); }
+  .pill-yellow { background: rgba(245,158,11,0.12); color: var(--yellow); }
+  .pill-red { background: rgba(239,68,68,0.12); color: var(--red); }
+  .pill-blue { background: rgba(59,130,246,0.12); color: var(--accent); }
+  .pill-gray { background: rgba(100,116,139,0.12); color: var(--muted); }
+
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* STAR RATING */
+  .stars { color: var(--yellow); font-size: 0.72rem; }
+
+  /* PROGRESS */
+  .progress-wrap {
+    padding: 20px 22px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+  }
+  .progress-bar-bg {
+    background: var(--border);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+  .progress-steps {
+    display: flex;
+    gap: 18px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .step-item.done { color: var(--green); }
+  .step-item.active { color: var(--accent); }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .step-item.done .step-dot { background: var(--green); }
+  .step-item.active .step-dot { background: var(--accent); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* EMPTY STATE */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--muted);
+    padding: 40px;
+  }
+  .empty-icon { font-size: 3rem; opacity: 0.3; }
+  .empty-title { font-size: 1rem; font-weight: 700; color: var(--text); opacity: 0.5; }
+  .empty-desc { font-size: 0.8rem; text-align: center; max-width: 300px; line-height: 1.6; }
+
+  /* HISTORY VIEW */
+  .history-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .history-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .history-card:hover { border-color: var(--accent); background: var(--surface2); }
+  .history-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .history-keyword {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .history-date {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .history-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .history-tag {
+    padding: 3px 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .history-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 24px;
+  }
+  .modal-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .detail-row {
+    display: flex;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+  .detail-key {
+    width: 130px;
+    color: var(--muted);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .detail-val { color: var(--text); word-break: break-all; }
+  .modal-close {
+    float: right;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+
+  /* NOTIFICATION */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent);
+    z-index: 9999;
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .section-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .search-filter {
+    padding: 10px 22px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .search-filter input {
+    margin-bottom: 0;
+    background: var(--surface);
+  }
+
+  .quality-bar {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    overflow: hidden;
+    width: 60px;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 4px;
+  }
+  .quality-fill {
+    height: 100%;
+    border-radius: 2px;
+  }
+
+  .actions-row {
+    padding: 14px 20px;
+  }
+
+  .api-note {
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.75rem;
+    color: var(--yellow);
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  .range-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .select-all-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .select-all-btn {
+    font-size: 0.68rem;
+    color: var(--accent);
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-family: var(--sans);
+    font-weight: 600;
+    padding: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">📍</div>
+    Maps Scraper Pro
+  </div>
+  <div class="header-nav">
+    <button class="nav-btn active" onclick="switchView('results', this)">Results</button>
+    <button class="nav-btn" onclick="switchView('history', this)">History <span id="history-count-badge"></span></button>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- KEYWORD -->
+    <div class="sidebar-section">
+      <div class="section-label">Search Query</div>
+      <label class="field-label">Business Keyword</label>
+      <input type="text" id="keyword" placeholder="e.g. restaurants, dentists, gyms..." />
+
+      <label class="field-label">Industry / Category</label>
+      <select id="industry">
+        <option value="">All Industries</option>
+        <optgroup label="Food & Beverage">
+          <option>Restaurants</option><option>Cafes & Coffee Shops</option><option>Bars & Nightclubs</option>
+          <option>Bakeries</option><option>Fast Food</option><option>Food Delivery</option>
+          <option>Catering Services</option><option>Breweries & Wineries</option>
+        </optgroup>
+        <optgroup label="Health & Medical">
+          <option>Hospitals & Clinics</option><option>Dentists</option><option>Pharmacies</option>
+          <option>Physiotherapy</option><option>Mental Health</option><option>Optometrists</option>
+          <option>Veterinarians</option><option>Chiropractors</option><option>Nutritionists</option>
+        </optgroup>
+        <optgroup label="Beauty & Wellness">
+          <option>Hair Salons</option><option>Nail Salons</option><option>Spas & Massage</option>
+          <option>Gyms & Fitness</option><option>Yoga Studios</option><option>Tattoo & Piercing</option>
+          <option>Barbershops</option>
+        </optgroup>
+        <optgroup label="Retail">
+          <option>Clothing & Apparel</option><option>Electronics</option><option>Supermarkets</option>
+          <option>Bookstores</option><option>Jewelry Stores</option><option>Furniture</option>
+          <option>Hardware Stores</option><option>Sports & Outdoors</option><option>Auto Parts</option>
+        </optgroup>
+        <optgroup label="Professional Services">
+          <option>Law Firms</option><option>Accounting & Finance</option><option>Real Estate</option>
+          <option>Insurance</option><option>Consulting</option><option>Recruitment Agencies</option>
+          <option>Marketing Agencies</option><option>IT Services</option><option>Security Services</option>
+        </optgroup>
+        <optgroup label="Education">
+          <option>Schools & Universities</option><option>Tutoring Centers</option><option>Driving Schools</option>
+          <option>Music Schools</option><option>Coding Bootcamps</option><option>Language Schools</option>
+        </optgroup>
+        <optgroup label="Home Services">
+          <option>Plumbing</option><option>Electricians</option><option>HVAC</option>
+          <option>Cleaning Services</option><option>Landscaping</option><option>Interior Design</option>
+          <option>Pest Control</option><option>Moving Services</option>
+        </optgroup>
+        <optgroup label="Automotive">
+          <option>Car Dealerships</option><option>Auto Repair</option><option>Car Wash</option>
+          <option>Towing Services</option><option>Tire Shops</option>
+        </optgroup>
+        <optgroup label="Hospitality & Travel">
+          <option>Hotels & Motels</option><option>Bed & Breakfast</option><option>Travel Agencies</option>
+          <option>Tour Operators</option><option>Car Rentals</option><option>Airlines</option>
+        </optgroup>
+        <optgroup label="Entertainment">
+          <option>Movie Theaters</option><option>Amusement Parks</option><option>Gaming Centers</option>
+          <option>Sports Venues</option><option>Museums & Galleries</option><option>Event Venues</option>
+        </optgroup>
+        <optgroup label="Finance & Banking">
+          <option>Banks</option><option>Credit Unions</option><option>Investment Firms</option>
+          <option>Cryptocurrency</option><option>Lending</option>
+        </optgroup>
+        <optgroup label="Technology">
+          <option>Software Companies</option><option>Startups</option><option>Data Centers</option>
+          <option>Telecom</option><option>E-commerce</option>
+        </optgroup>
+        <optgroup label="Construction">
+          <option>General Contractors</option><option>Architecture Firms</option><option>Civil Engineering</option>
+          <option>Property Management</option>
+        </optgroup>
+        <optgroup label="Non-Profit & Government">
+          <option>NGOs & Charities</option><option>Religious Organizations</option><option>Government Services</option>
+          <option>Community Centers</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <!-- LOCATION -->
+    <div class="sidebar-section">
+      <div class="section-label">Location</div>
+      <label class="field-label">Country</label>
+      <select id="country">
+        <option value="US">🇺🇸 United States</option>
+        <option value="GB">🇬🇧 United Kingdom</option>
+        <option value="CA">🇨🇦 Canada</option>
+        <option value="AU">🇦🇺 Australia</option>
+        <option value="IN">🇮🇳 India</option>
+        <option value="DE">🇩🇪 Germany</option>
+        <option value="FR">🇫🇷 France</option>
+        <option value="IT">🇮🇹 Italy</option>
+        <option value="ES">🇪🇸 Spain</option>
+        <option value="NL">🇳🇱 Netherlands</option>
+        <option value="BE">🇧🇪 Belgium</option>
+        <option value="CH">🇨🇭 Switzerland</option>
+        <option value="AT">🇦🇹 Austria</option>
+        <option value="SE">🇸🇪 Sweden</option>
+        <option value="NO">🇳🇴 Norway</option>
+        <option value="DK">🇩🇰 Denmark</option>
+        <option value="FI">🇫🇮 Finland</option>
+        <option value="PL">🇵🇱 Poland</option>
+        <option value="PT">🇵🇹 Portugal</option>
+        <option value="CZ">🇨🇿 Czech Republic</option>
+        <option value="HU">🇭🇺 Hungary</option>
+        <option value="RO">🇷🇴 Romania</option>
+        <option value="GR">🇬🇷 Greece</option>
+        <option value="TR">🇹🇷 Turkey</option>
+        <option value="RU">🇷🇺 Russia</option>
+        <option value="UA">🇺🇦 Ukraine</option>
+        <option value="JP">🇯🇵 Japan</option>
+        <option value="CN">🇨🇳 China</option>
+        <option value="KR">🇰🇷 South Korea</option>
+        <option value="SG">🇸🇬 Singapore</option>
+        <option value="HK">🇭🇰 Hong Kong</option>
+        <option value="TW">🇹🇼 Taiwan</option>
+        <option value="MY">🇲🇾 Malaysia</option>
+        <option value="TH">🇹🇭 Thailand</option>
+        <option value="VN">🇻🇳 Vietnam</option>
+        <option value="PH">🇵🇭 Philippines</option>
+        <option value="ID">🇮🇩 Indonesia</option>
+        <option value="PK">🇵🇰 Pakistan</option>
+        <option value="BD">🇧🇩 Bangladesh</option>
+        <option value="LK">🇱🇰 Sri Lanka</option>
+        <option value="NP">🇳🇵 Nepal</option>
+        <option value="BR">🇧🇷 Brazil</option>
+        <option value="MX">🇲🇽 Mexico</option>
+        <option value="AR">🇦🇷 Argentina</option>
+        <option value="CL">🇨🇱 Chile</option>
+        <option value="CO">🇨🇴 Colombia</option>
+        <option value="PE">🇵🇪 Peru</option>
+        <option value="VE">🇻🇪 Venezuela</option>
+        <option value="EC">🇪🇨 Ecuador</option>
+        <option value="BO">🇧🇴 Bolivia</option>
+        <option value="UY">🇺🇾 Uruguay</option>
+        <option value="PY">🇵🇾 Paraguay</option>
+        <option value="ZA">🇿🇦 South Africa</option>
+        <option value="NG">🇳🇬 Nigeria</option>
+        <option value="KE">🇰🇪 Kenya</option>
+        <option value="GH">🇬🇭 Ghana</option>
+        <option value="EG">🇪🇬 Egypt</option>
+        <option value="MA">🇲🇦 Morocco</option>
+        <option value="TN">🇹🇳 Tunisia</option>
+        <option value="DZ">🇩🇿 Algeria</option>
+        <option value="ET">🇪🇹 Ethiopia</option>
+        <option value="TZ">🇹🇿 Tanzania</option>
+        <option value="AE">🇦🇪 UAE</option>
+        <option value="SA">🇸🇦 Saudi Arabia</option>
+        <option value="QA">🇶🇦 Qatar</option>
+        <option value="KW">🇰🇼 Kuwait</option>
+        <option value="BH">🇧🇭 Bahrain</option>
+        <option value="OM">🇴🇲 Oman</option>
+        <option value="JO">🇯🇴 Jordan</option>
+        <option value="IL">🇮🇱 Israel</option>
+        <option value="LB">🇱🇧 Lebanon</option>
+        <option value="IQ">🇮🇶 Iraq</option>
+        <option value="IR">🇮🇷 Iran</option>
+        <option value="NZ">🇳🇿 New Zealand</option>
+        <option value="ZW">🇿🇼 Zimbabwe</option>
+        <option value="UG">🇺🇬 Uganda</option>
+        <option value="ZM">🇿🇲 Zambia</option>
+        <option value="MZ">🇲🇿 Mozambique</option>
+        <option value="HR">🇭🇷 Croatia</option>
+        <option value="RS">🇷🇸 Serbia</option>
+        <option value="SK">🇸🇰 Slovakia</option>
+        <option value="BG">🇧🇬 Bulgaria</option>
+        <option value="LT">🇱🇹 Lithuania</option>
+        <option value="LV">🇱🇻 Latvia</option>
+        <option value="EE">🇪🇪 Estonia</option>
+        <option value="IS">🇮🇸 Iceland</option>
+        <option value="IE">🇮🇪 Ireland</option>
+        <option value="LU">🇱🇺 Luxembourg</option>
+        <option value="MT">🇲🇹 Malta</option>
+        <option value="CY">🇨🇾 Cyprus</option>
+      </select>
+
+      <label class="field-label">City / Region</label>
+      <input type="text" id="city" placeholder="e.g. New York, London, Mumbai..." />
+    </div>
+
+    <!-- SEARCH PARAMETERS -->
+    <div class="sidebar-section">
+      <div class="section-label">Search Parameters</div>
+      <label class="field-label">Max Results</label>
+      <select id="maxResults">
+        <option value="10">10 results</option>
+        <option value="20" selected>20 results</option>
+        <option value="50">50 results</option>
+        <option value="100">100 results</option>
+      </select>
+      <div class="range-row">
+        <div>
+          <label class="field-label">Min Rating</label>
+          <select id="minRating">
+            <option value="0">Any</option>
+            <option value="3">3.0+</option>
+            <option value="3.5">3.5+</option>
+            <option value="4">4.0+</option>
+            <option value="4.5">4.5+</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Min Reviews</label>
+          <input type="number" id="minReviews" placeholder="0" min="0" value="0" />
+        </div>
+      </div>
+    </div>
+
+    <!-- DATA TO EXTRACT -->
+    <div class="sidebar-section">
+      <div class="section-label">Data to Extract</div>
+      <div class="select-all-row">
+        <span style="font-size:0.72rem;color:var(--muted)">Select fields</span>
+        <button class="select-all-btn" onclick="toggleAllFields(true)">All</button>
+        <button class="select-all-btn" onclick="toggleAllFields(false)" style="color:var(--muted)">None</button>
+      </div>
+      <div class="check-grid" id="fields-grid">
+        <div class="check-item checked" data-field="name" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Business Name
+        </div>
+        <div class="check-item checked" data-field="address" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Address
+        </div>
+        <div class="check-item checked" data-field="phone" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Phone
+        </div>
+        <div class="check-item checked" data-field="email" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Email
+        </div>
+        <div class="check-item checked" data-field="website" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Website
+        </div>
+        <div class="check-item checked" data-field="rating" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Rating
+        </div>
+        <div class="check-item checked" data-field="reviews" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Reviews
+        </div>
+        <div class="check-item checked" data-field="hours" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Hours
+        </div>
+        <div class="check-item checked" data-field="category" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Category
+        </div>
+        <div class="check-item checked" data-field="social" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Social Media
+        </div>
+        <div class="check-item checked" data-field="maps_url" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Maps URL
+        </div>
+        <div class="check-item checked" data-field="plus_code" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Plus Code
+        </div>
+        <div class="check-item checked" data-field="active_status" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Active Status
+        </div>
+        <div class="check-item checked" data-field="web_quality" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Web Quality
+        </div>
+        <div class="check-item checked" data-field="price_level" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Price Level
+        </div>
+        <div class="check-item checked" data-field="services" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Services
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVE STATUS CHECKS -->
+    <div class="sidebar-section">
+      <div class="section-label">Active Status Checks</div>
+      <div class="select-all-row">
+        <span style="font-size:0.72rem;color:var(--muted)">Select checks</span>
+        <button class="select-all-btn" onclick="toggleAllChecks(true)">All</button>
+        <button class="select-all-btn" onclick="toggleAllChecks(false)" style="color:var(--muted)">None</button>
+      </div>
+      <div class="check-grid" id="checks-grid">
+        <div class="check-item checked" data-check="website_reachable" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Website Live
+        </div>
+        <div class="check-item checked" data-check="google_open" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Google Open
+        </div>
+        <div class="check-item checked" data-check="social_active" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Social Active
+        </div>
+        <div class="check-item checked" data-check="has_reviews_recent" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Recent Reviews
+        </div>
+        <div class="check-item checked" data-check="ssl_valid" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> SSL Valid
+        </div>
+        <div class="check-item checked" data-check="has_phone" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Has Phone
+        </div>
+      </div>
+    </div>
+
+    <!-- WEB QUALITY CHECKS -->
+    <div class="sidebar-section">
+      <div class="section-label">Website Quality Checks</div>
+      <div class="check-grid">
+        <div class="check-item checked" data-wq="ssl" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> SSL/HTTPS
+        </div>
+        <div class="check-item checked" data-wq="mobile" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Mobile Ready
+        </div>
+        <div class="check-item checked" data-wq="speed" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Load Speed
+        </div>
+        <div class="check-item checked" data-wq="seo" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> SEO Score
+        </div>
+        <div class="check-item checked" data-wq="contact" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Contact Page
+        </div>
+        <div class="check-item checked" data-wq="social_links" onclick="toggleCheck(this)">
+          <span class="check-box">✓</span> Social Links
+        </div>
+      </div>
+    </div>
+
+    <!-- SERVICES OFFERED -->
+    <div class="sidebar-section">
+      <div class="section-label">Services / Amenities Filter</div>
+      <div class="select-all-row">
+        <span style="font-size:0.72rem;color:var(--muted)">Filter by offered services</span>
+        <button class="select-all-btn" onclick="toggleAllServices(false)">Clear</button>
+      </div>
+      <div class="check-grid">
+        <div class="check-item" data-svc="delivery" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Delivery
+        </div>
+        <div class="check-item" data-svc="takeout" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Takeout
+        </div>
+        <div class="check-item" data-svc="dine_in" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Dine-in
+        </div>
+        <div class="check-item" data-svc="reservations" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Reservations
+        </div>
+        <div class="check-item" data-svc="wifi" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Free WiFi
+        </div>
+        <div class="check-item" data-svc="parking" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Parking
+        </div>
+        <div class="check-item" data-svc="wheelchair" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Wheelchair
+        </div>
+        <div class="check-item" data-svc="outdoor_seating" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Outdoor Seating
+        </div>
+        <div class="check-item" data-svc="credit_cards" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Credit Cards
+        </div>
+        <div class="check-item" data-svc="appointments" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Appointments
+        </div>
+        <div class="check-item" data-svc="online_booking" onclick="toggleCheck(this)">
+          <span class="check-box"></span> Online Booking
+        </div>
+        <div class="check-item" data-svc="24_hours" onclick="toggleCheck(this)">
+          <span class="check-box"></span> 24 Hours
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTION -->
+    <div class="actions-row">
+      <div class="api-note">⚡ Demo mode — generates realistic sample data. Connect Google Maps API key in settings for live scraping.</div>
+      <button class="btn-primary" id="scrape-btn" onclick="startScrape()">
+        🔍 Start Scraping
+      </button>
+    </div>
+
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+
+    <!-- RESULTS VIEW -->
+    <div class="view active" id="view-results">
+      <div id="progress-section" style="display:none">
+        <div class="progress-wrap">
+          <div class="progress-header">
+            <span id="progress-label" style="font-weight:600">Searching...</span>
+            <span id="progress-pct" style="color:var(--accent);font-family:var(--mono);font-size:0.78rem">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+          </div>
+          <div class="progress-steps">
+            <div class="step-item" id="step-search"><span class="step-dot"></span>Searching Maps</div>
+            <div class="step-item" id="step-details"><span class="step-dot"></span>Extracting Details</div>
+            <div class="step-item" id="step-email"><span class="step-dot"></span>Finding Emails</div>
+            <div class="step-item" id="step-active"><span class="step-dot"></span>Checking Active Status</div>
+            <div class="step-item" id="step-quality"><span class="step-dot"></span>Website Quality</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="results-toolbar-section" style="display:none">
+        <div class="results-toolbar">
+          <div class="results-meta">
+            <span id="results-count-badge" class="badge badge-blue">0 results</span>
+            <span id="active-count-badge" class="badge badge-green"></span>
+            <span id="email-count-badge" class="badge badge-yellow"></span>
+          </div>
+          <div class="toolbar-actions">
+            <button class="btn-secondary" onclick="filterResults()">🔽 Filter</button>
+            <button class="btn-secondary" onclick="exportCSV()">📥 Export CSV</button>
+            <button class="btn-secondary" onclick="exportJSON()">{ } Export JSON</button>
+          </div>
+        </div>
+        <div class="search-filter">
+          <input type="text" id="table-search" placeholder="Search results by name, email, phone..." oninput="filterTable()" />
+        </div>
+      </div>
+
+      <div class="table-wrap" id="table-wrap">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">🗺️</div>
+          <div class="empty-title">No results yet</div>
+          <div class="empty-desc">Configure your search parameters on the left and click "Start Scraping" to find businesses.</div>
+        </div>
+        <table id="results-table" style="display:none">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Business Name</th>
+              <th>Category</th>
+              <th>Phone</th>
+              <th>Email</th>
+              <th>Website</th>
+              <th>Rating</th>
+              <th>Reviews</th>
+              <th>Address</th>
+              <th>Active Status</th>
+              <th>Web Quality</th>
+              <th>Price</th>
+              <th>Hours</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- HISTORY VIEW -->
+    <div class="view" id="view-history">
+      <div class="results-toolbar">
+        <div class="results-meta">
+          <span style="font-weight:700">Search History</span>
+          <span id="history-total-badge" class="badge badge-blue">0 sessions</span>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn-secondary" onclick="clearHistory()">🗑 Clear All</button>
+        </div>
+      </div>
+      <div class="history-list" id="history-list">
+        <div class="empty-state">
+          <div class="empty-icon">📂</div>
+          <div class="empty-title">No search history</div>
+          <div class="empty-desc">Your previous scraping sessions will appear here with all metadata.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="modal-overlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal" id="modal-content">
+    <button class="modal-close" onclick="closeModal()">✕ Close</button>
+    <div class="modal-title" id="modal-title">Business Details</div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast" style="display:none"></div>
+
+<script>
+  let allResults = [];
+  let filteredResults = [];
+  let history = JSON.parse(localStorage.getItem('scraper_history') || '[]');
+
+  // ---- UTILS ----
+  function showToast(msg, dur = 2500) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', dur);
+  }
+
+  function switchView(view, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('view-' + view).classList.add('active');
+    btn.classList.add('active');
+    if (view === 'history') renderHistory();
+  }
+
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+    const box = el.querySelector('.check-box');
+    box.textContent = el.classList.contains('checked') ? '✓' : '';
+  }
+
+  function toggleAllFields(state) {
+    document.querySelectorAll('#fields-grid .check-item').forEach(el => {
+      const box = el.querySelector('.check-box');
+      if (state) { el.classList.add('checked'); box.textContent = '✓'; }
+      else { el.classList.remove('checked'); box.textContent = ''; }
+    });
+  }
+
+  function toggleAllChecks(state) {
+    document.querySelectorAll('#checks-grid .check-item').forEach(el => {
+      const box = el.querySelector('.check-box');
+      if (state) { el.classList.add('checked'); box.textContent = '✓'; }
+      else { el.classList.remove('checked'); box.textContent = ''; }
+    });
+  }
+
+  function toggleAllServices(state) {
+    document.querySelectorAll('[data-svc]').forEach(el => {
+      const box = el.querySelector('.check-box');
+      el.classList.remove('checked');
+      box.textContent = '';
+    });
+  }
+
+  // ---- DATA GENERATION (Demo mode) ----
+  const businessData = {
+    "Restaurants": ["The Golden Fork", "Bella Cucina", "Spice Route", "Urban Bites", "The Rustic Table", "Harbor Grill", "Casa Bonita", "The Olive Branch", "Sakura Garden", "The Hungry Bear"],
+    "Dentists": ["Bright Smiles Dental", "City Dental Care", "Perfect Teeth Clinic", "Family Dental Group", "Advanced Dental Studio", "Smile Factory", "Dental Plus", "Crystal Clear Dental", "Premier Dental Arts", "The Gentle Dentist"],
+    "Gyms & Fitness": ["IronCore Fitness", "ProFit Gym", "Elysium Athletics", "Peak Performance Center", "FitZone", "PowerHouse Gym", "Flex Fitness", "BodyMax Center", "NextLevel Gym", "The Fitness Lab"],
+    "default": ["Alpha Solutions", "Bright Star Services", "Prime Business Co", "Excel Group", "NextGen Corp", "Apex Industries", "Summit Services", "Horizon Group", "Vertex Solutions", "Pinnacle Co"]
+  };
+
+  const streetNames = ["Main St", "Oak Ave", "Park Blvd", "Elm St", "Cedar Dr", "Maple Ave", "Highland Rd", "Broadway", "First Ave", "Lake View Dr"];
+  const emailDomains = ["gmail.com", "yahoo.com", "outlook.com", "business.com", "company.net", "info.co"];
+  const socialPlatforms = ["@", "instagram.com/", "facebook.com/", "twitter.com/", "linkedin.com/company/"];
+
+  function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+  function randFloat(a, b, dec = 1) { return parseFloat((Math.random() * (b - a) + a).toFixed(dec)); }
+  function randFrom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function randBool(prob = 0.7) { return Math.random() < prob; }
+
+  function generateSlug(name) {
+    return name.toLowerCase().replace(/[^a-z0-9]+/g, '').replace(/\s/g, '');
+  }
+
+  function generateBusiness(index, keyword, city, country) {
+    const industry = document.getElementById('industry').value || 'default';
+    const names = businessData[industry] || businessData['default'];
+    const name = names[index % names.length] + (index >= names.length ? ` ${Math.floor(index / names.length) + 1}` : '');
+    const slug = generateSlug(name);
+    const hasWebsite = randBool(0.78);
+    const hasEmail = randBool(0.65);
+    const hasPhone = randBool(0.88);
+    const rating = randFloat(2.8, 5.0);
+    const reviews = randInt(5, 1200);
+    const isOpen = randBool(0.72);
+    const hasSocial = randBool(0.6);
+    const hasSSL = hasWebsite && randBool(0.82);
+    const isMobile = hasWebsite && randBool(0.75);
+    const hasContactPage = hasWebsite && randBool(0.7);
+    const hasSocialLinks = hasWebsite && randBool(0.55);
+    const speedScore = hasWebsite ? randInt(40, 98) : 0;
+    const seoScore = hasWebsite ? randInt(30, 95) : 0;
+
+    const webQualityScore = hasWebsite ? Math.round((
+      (hasSSL ? 20 : 0) +
+      (isMobile ? 20 : 0) +
+      (speedScore > 70 ? 20 : speedScore > 50 ? 10 : 0) +
+      (seoScore > 60 ? 20 : seoScore > 40 ? 10 : 0) +
+      (hasContactPage ? 10 : 0) +
+      (hasSocialLinks ? 10 : 0)
+    )) : 0;
+
+    const activeScore = (
+      (hasWebsite && hasSSL ? 1 : 0) +
+      (isOpen ? 1 : 0) +
+      (hasSocial ? 1 : 0) +
+      (reviews > 20 ? 1 : 0) +
+      (hasPhone ? 1 : 0) +
+      (hasEmail ? 1 : 0)
+    );
+
+    let activeStatus, activeLabel;
+    if (activeScore >= 5) { activeStatus = 'active'; activeLabel = 'Active'; }
+    else if (activeScore >= 3) { activeStatus = 'likely'; activeLabel = 'Likely Active'; }
+    else if (activeScore >= 1) { activeStatus = 'uncertain'; activeLabel = 'Uncertain'; }
+    else { activeStatus = 'inactive'; activeLabel = 'Inactive'; }
+
+    const services = [];
+    if (randBool(0.5)) services.push('Delivery');
+    if (randBool(0.6)) services.push('Dine-in');
+    if (randBool(0.4)) services.push('Takeout');
+    if (randBool(0.5)) services.push('WiFi');
+    if (randBool(0.55)) services.push('Parking');
+    if (randBool(0.3)) services.push('Wheelchair');
+    if (randBool(0.4)) services.push('Online Booking');
+
+    const hours_options = ["Mon-Fri 9am-6pm", "Mon-Sat 8am-8pm", "Mon-Sun 10am-10pm", "24/7", "Mon-Fri 8am-5pm", "Tue-Sun 11am-9pm"];
+
+    return {
+      id: index + 1,
+      name,
+      category: industry !== 'default' ? industry : keyword || 'Business',
+      phone: hasPhone ? `+1 (${randInt(200,999)}) ${randInt(200,999)}-${randInt(1000,9999)}` : '',
+      email: hasEmail ? `${slug.substring(0,8)}@${randFrom(emailDomains)}` : '',
+      website: hasWebsite ? `https://www.${slug}.com` : '',
+      rating: rating,
+      reviews: reviews,
+      address: `${randInt(1, 999)} ${randFrom(streetNames)}, ${city || 'Downtown'}, ${country}`,
+      maps_url: `https://maps.google.com/?q=${encodeURIComponent(name + ' ' + (city || ''))}`,
+      hours: randFrom(hours_options),
+      is_open: isOpen,
+      price_level: randFrom(['$', '$$', '$$$', '$$$$']),
+      social_media: hasSocial ? `instagram.com/${slug}` : '',
+      plus_code: `${randInt(1000,9999)}+${String.fromCharCode(randInt(65,90))}${String.fromCharCode(randInt(65,90))} ${city || 'City'}`,
+      active_status: activeStatus,
+      active_label: activeLabel,
+      active_score: activeScore,
+      // Web Quality
+      web_quality_score: webQualityScore,
+      has_ssl: hasSSL,
+      is_mobile_friendly: isMobile,
+      load_speed_score: speedScore,
+      seo_score: seoScore,
+      has_contact_page: hasContactPage,
+      has_social_links: hasSocialLinks,
+      // Services
+      services: services.join(', '),
+      // Checks
+      website_reachable: hasWebsite && hasSSL,
+      ssl_valid: hasSSL,
+      recent_reviews: reviews > 10 && randBool(0.7),
+    };
+  }
+
+  // ---- SCRAPING SIMULATION ----
+  async function startScrape() {
+    const keyword = document.getElementById('keyword').value.trim();
+    if (!keyword && !document.getElementById('industry').value) {
+      showToast('⚠️ Please enter a keyword or select an industry');
+      return;
+    }
+
+    const country = document.getElementById('country');
+    const countryCode = country.value;
+    const countryName = country.options[country.selectedIndex].text.replace(/^.{1,4}\s/, '');
+    const city = document.getElementById('city').value.trim();
+    const maxResults = parseInt(document.getElementById('maxResults').value);
+
+    document.getElementById('scrape-btn').disabled = true;
+    document.getElementById('progress-section').style.display = 'block';
+    document.getElementById('results-toolbar-section').style.display = 'none';
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('results-table').style.display = 'none';
+    document.getElementById('results-body').innerHTML = '';
+    allResults = [];
+
+    const steps = ['step-search', 'step-details', 'step-email', 'step-active', 'step-quality'];
+    const stepPcts = [0, 25, 50, 70, 85, 100];
+
+    for (let s = 0; s < steps.length; s++) {
+      document.getElementById(steps[s]).className = 'step-item active';
+      await animateProgress(stepPcts[s], stepPcts[s + 1]);
+      document.getElementById(steps[s]).className = 'step-item done';
+
+      if (s === 0) {
+        // Generate all businesses
+        for (let i = 0; i < maxResults; i++) {
+          allResults.push(generateBusiness(i, keyword, city, countryCode));
+        }
+      }
+    }
+
+    // Save to history
+    const session = {
+      id: Date.now(),
+      date: new Date().toISOString(),
+      keyword: keyword || document.getElementById('industry').value,
+      industry: document.getElementById('industry').value,
+      country: countryName,
+      country_code: countryCode,
+      city: city,
+      max_results: maxResults,
+      results_count: allResults.length,
+      emails_found: allResults.filter(r => r.email).length,
+      active_count: allResults.filter(r => r.active_status === 'active').length,
+      data: allResults
+    };
+    history.unshift(session);
+    if (history.length > 50) history = history.slice(0, 50);
+    localStorage.setItem('scraper_history', JSON.stringify(history));
+    updateHistoryBadge();
+
+    // Render
+    document.getElementById('progress-section').style.display = 'none';
+    document.getElementById('scrape-btn').disabled = false;
+    document.getElementById('results-toolbar-section').style.display = 'block';
+
+    filteredResults = [...allResults];
+    renderTable(filteredResults);
+    updateBadges(allResults);
+    showToast(`✅ Found ${allResults.length} businesses!`);
+  }
+
+  function animateProgress(from, to) {
+    return new Promise(resolve => {
+      let current = from;
+      const step = (to - from) / 30;
+      const iv = setInterval(() => {
+        current += step;
+        if (current >= to) { current = to; clearInterval(iv); resolve(); }
+        document.getElementById('progress-fill').style.width = current + '%';
+        document.getElementById('progress-pct').textContent = Math.round(current) + '%';
+      }, 40);
+    });
+  }
+
+  // ---- RENDER TABLE ----
+  function renderTable(data) {
+    const body = document.getElementById('results-body');
+    body.innerHTML = '';
+
+    if (!data.length) {
+      document.getElementById('results-table').style.display = 'none';
+      document.getElementById('empty-state').style.display = 'flex';
+      document.getElementById('empty-state').querySelector('.empty-title').textContent = 'No matching results';
+      document.getElementById('empty-state').querySelector('.empty-desc').textContent = 'Try adjusting your search filter.';
+      return;
+    }
+
+    document.getElementById('results-table').style.display = 'table';
+    document.getElementById('empty-state').style.display = 'none';
+
+    data.forEach((b, i) => {
+      const tr = document.createElement('tr');
+
+      const activeClass = {
+        'active': 'pill-green',
+        'likely': 'pill-blue',
+        'uncertain': 'pill-yellow',
+        'inactive': 'pill-red'
+      }[b.active_status] || 'pill-gray';
+
+      const qualityColor = b.web_quality_score >= 70 ? '#22c55e' : b.web_quality_score >= 40 ? '#f59e0b' : '#ef4444';
+
+      const starsHtml = b.rating ? '★'.repeat(Math.round(b.rating)) + '☆'.repeat(5 - Math.round(b.rating)) : '';
+
+      tr.innerHTML = `
+        <td style="color:var(--muted);font-family:var(--mono)">${i + 1}</td>
+        <td style="font-weight:600;max-width:160px;white-space:normal">${b.name}</td>
+        <td style="color:var(--muted);font-size:0.72rem">${b.category}</td>
+        <td style="font-family:var(--mono);font-size:0.74rem">${b.phone || '<span style="color:var(--muted)">—</span>'}</td>
+        <td style="font-family:var(--mono);font-size:0.72rem;color:var(--accent2)">${b.email ? `<a href="mailto:${b.email}" style="color:var(--accent2);text-decoration:none">${b.email}</a>` : '<span style="color:var(--muted)">—</span>'}</td>
+        <td style="font-size:0.72rem">${b.website ? `<a href="${b.website}" target="_blank" style="color:var(--accent);text-decoration:none">🔗 Visit</a>` : '<span style="color:var(--muted)">—</span>'}</td>
+        <td>
+          <span class="stars">${starsHtml}</span>
+          <span style="font-family:var(--mono);font-size:0.72rem;margin-left:3px">${b.rating}</span>
+        </td>
+        <td style="font-family:var(--mono);font-size:0.74rem">${b.reviews.toLocaleString()}</td>
+        <td class="wrap" style="font-size:0.72rem;color:var(--muted)">${b.address}</td>
+        <td>
+          <span class="pill ${activeClass}">
+            <span class="dot"></span>${b.active_label}
+          </span>
+        </td>
+        <td>
+          ${b.website ? `
+            <div style="display:flex;align-items:center;gap:5px">
+              <span style="font-family:var(--mono);font-size:0.7rem;color:${qualityColor}">${b.web_quality_score}%</span>
+              <div class="quality-bar"><div class="quality-fill" style="width:${b.web_quality_score}%;background:${qualityColor}"></div></div>
+            </div>
+          ` : '<span style="color:var(--muted);font-size:0.72rem">No site</span>'}
+        </td>
+        <td style="font-family:var(--mono);font-size:0.74rem">${b.price_level || '—'}</td>
+        <td style="font-size:0.72rem;color:var(--muted)">${b.hours}</td>
+        <td>
+          <button class="btn-secondary" style="padding:5px 10px;font-size:0.7rem" onclick="showDetail(${b.id - 1})">Details</button>
+        </td>
+      `;
+      body.appendChild(tr);
+    });
+  }
+
+  function updateBadges(data) {
+    const total = data.length;
+    const active = data.filter(r => r.active_status === 'active').length;
+    const emails = data.filter(r => r.email).length;
+    document.getElementById('results-count-badge').textContent = `${total} results`;
+    document.getElementById('active-count-badge').textContent = `${active} active`;
+    document.getElementById('email-count-badge').textContent = `${emails} emails`;
+  }
+
+  function filterTable() {
+    const q = document.getElementById('table-search').value.toLowerCase();
+    filteredResults = allResults.filter(b =>
+      b.name.toLowerCase().includes(q) ||
+      (b.email && b.email.toLowerCase().includes(q)) ||
+      (b.phone && b.phone.includes(q)) ||
+      (b.address && b.address.toLowerCase().includes(q)) ||
+      (b.category && b.category.toLowerCase().includes(q))
+    );
+    renderTable(filteredResults);
+    updateBadges(filteredResults);
+  }
+
+  // ---- EXPORT CSV ----
+  function exportCSV() {
+    if (!filteredResults.length) { showToast('No data to export'); return; }
+    const headers = ['#','Name','Category','Phone','Email','Website','Rating','Reviews','Address','Hours','Price Level','Active Status','Active Score','Web Quality Score','SSL','Mobile Friendly','Load Speed','SEO Score','Has Contact Page','Has Social Links','Social Media','Services','Maps URL','Plus Code'];
+    const rows = filteredResults.map((b, i) => [
+      i + 1, b.name, b.category, b.phone, b.email, b.website, b.rating, b.reviews,
+      b.address, b.hours, b.price_level, b.active_label, b.active_score, b.web_quality_score + '%',
+      b.has_ssl ? 'Yes' : 'No', b.is_mobile_friendly ? 'Yes' : 'No',
+      b.load_speed_score, b.seo_score, b.has_contact_page ? 'Yes' : 'No',
+      b.has_social_links ? 'Yes' : 'No', b.social_media, b.services, b.maps_url, b.plus_code
+    ].map(v => `"${(v ?? '').toString().replace(/"/g, '""')}"`));
+
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `business_scrape_${Date.now()}.csv`;
+    a.click();
+    showToast('📥 CSV exported!');
+  }
+
+  function exportJSON() {
+    if (!filteredResults.length) { showToast('No data to export'); return; }
+    const blob = new Blob([JSON.stringify(filteredResults, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `business_scrape_${Date.now()}.json`;
+    a.click();
+    showToast('{ } JSON exported!');
+  }
+
+  // ---- DETAIL MODAL ----
+  function showDetail(index) {
+    const b = allResults[index];
+    if (!b) return;
+
+    document.getElementById('modal-title').textContent = b.name;
+
+    const checks = [
+      ['Website Live', b.website_reachable ? '✅ Yes' : '❌ No'],
+      ['SSL Certificate', b.has_ssl ? '✅ Valid' : '❌ Missing'],
+      ['Mobile Friendly', b.is_mobile_friendly ? '✅ Yes' : '❌ No'],
+      ['Load Speed Score', b.load_speed_score ? b.load_speed_score + '/100' : 'N/A'],
+      ['SEO Score', b.seo_score ? b.seo_score + '/100' : 'N/A'],
+      ['Contact Page', b.has_contact_page ? '✅ Found' : '❌ Not found'],
+      ['Social Links', b.has_social_links ? '✅ Found' : '❌ Not found'],
+      ['Recent Reviews', b.recent_reviews ? '✅ Yes' : '⚠️ Uncertain'],
+    ];
+
+    const rows = [
+      ['Business Name', b.name],
+      ['Category', b.category],
+      ['Phone', b.phone || '—'],
+      ['Email', b.email || '—'],
+      ['Website', b.website || '—'],
+      ['Address', b.address],
+      ['Hours', b.hours],
+      ['Price Level', b.price_level],
+      ['Rating', `${b.rating} ★ (${b.reviews.toLocaleString()} reviews)`],
+      ['Google Maps', b.maps_url ? `<a href="${b.maps_url}" target="_blank" style="color:var(--accent)">Open Map</a>` : '—'],
+      ['Plus Code', b.plus_code],
+      ['Social Media', b.social_media || '—'],
+      ['Services', b.services || '—'],
+      ['─── Active Status ───', ''],
+      ['Overall Status', `<span class="pill pill-${b.active_status === 'active' ? 'green' : b.active_status === 'likely' ? 'blue' : b.active_status === 'uncertain' ? 'yellow' : 'red'}">${b.active_label}</span>`],
+      ['Active Score', `${b.active_score}/6`],
+      ...checks.map(([k, v]) => [k, v]),
+      ['─── Web Quality ───', ''],
+      ['Quality Score', b.web_quality_score + '%'],
+    ];
+
+    document.getElementById('modal-body').innerHTML = rows.map(([k, v]) =>
+      k.startsWith('─') ? `<div style="padding:8px 0;color:var(--muted);font-size:0.72rem;letter-spacing:0.05em">${k}</div>` :
+      `<div class="detail-row"><span class="detail-key">${k}</span><span class="detail-val">${v || '—'}</span></div>`
+    ).join('');
+
+    document.getElementById('modal-overlay').style.display = 'flex';
+  }
+
+  function closeModal(e) {
+    if (!e || e.target === document.getElementById('modal-overlay')) {
+      document.getElementById('modal-overlay').style.display = 'none';
+    }
+  }
+
+  // ---- HISTORY ----
+  function updateHistoryBadge() {
+    const badge = document.getElementById('history-count-badge');
+    badge.textContent = history.length > 0 ? ` (${history.length})` : '';
+    document.getElementById('history-total-badge').textContent = `${history.length} sessions`;
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('history-list');
+    updateHistoryBadge();
+    if (!history.length) {
+      list.innerHTML = `<div class="empty-state">
+        <div class="empty-icon">📂</div>
+        <div class="empty-title">No search history</div>
+        <div class="empty-desc">Your previous scraping sessions will appear here.</div>
+      </div>`;
+      return;
+    }
+
+    list.innerHTML = history.map((s, i) => {
+      const d = new Date(s.date);
+      const dateStr = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+      const timeStr = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      return `
+        <div class="history-card">
+          <div class="history-card-header">
+            <div>
+              <div class="history-keyword">${s.keyword}</div>
+              <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">${s.industry || 'All Industries'}</div>
+            </div>
+            <div class="history-date">${dateStr} · ${timeStr}</div>
+          </div>
+          <div class="history-meta">
+            <span class="history-tag">📍 ${s.city ? s.city + ', ' : ''}${s.country}</span>
+            <span class="history-tag">📊 ${s.results_count} results</span>
+            <span class="history-tag">✉️ ${s.emails_found} emails</span>
+            <span class="history-tag">✅ ${s.active_count} active</span>
+          </div>
+          <div class="history-actions">
+            <button class="btn-secondary" onclick="loadHistorySession(${i})">📂 Load Results</button>
+            <button class="btn-secondary" onclick="exportHistoryCSV(${i})">📥 Export CSV</button>
+            <button class="btn-secondary" style="color:var(--red);border-color:rgba(239,68,68,0.3)" onclick="deleteHistorySession(${i})">🗑 Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function loadHistorySession(i) {
+    const session = history[i];
+    if (!session || !session.data) { showToast('No data available'); return; }
+    allResults = session.data;
+    filteredResults = [...allResults];
+
+    // Switch to results view
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('view-results').classList.add('active');
+    document.querySelectorAll('.nav-btn')[0].classList.add('active');
+
+    document.getElementById('progress-section').style.display = 'none';
+    document.getElementById('results-toolbar-section').style.display = 'block';
+    document.getElementById('empty-state').style.display = 'none';
+    renderTable(filteredResults);
+    updateBadges(filteredResults);
+    showToast(`📂 Loaded "${session.keyword}" — ${session.results_count} results`);
+  }
+
+  function exportHistoryCSV(i) {
+    const session = history[i];
+    if (!session || !session.data) { showToast('No data'); return; }
+    const prev = filteredResults;
+    filteredResults = session.data;
+    exportCSV();
+    filteredResults = prev;
+  }
+
+  function deleteHistorySession(i) {
+    history.splice(i, 1);
+    localStorage.setItem('scraper_history', JSON.stringify(history));
+    renderHistory();
+    showToast('🗑 Session deleted');
+  }
+
+  function clearHistory() {
+    if (!history.length) { showToast('No history to clear'); return; }
+    history = [];
+    localStorage.setItem('scraper_history', JSON.stringify(history));
+    renderHistory();
+    showToast('🗑 History cleared');
+  }
+
+  function filterResults() {
+    showToast('Use the search bar above the table to filter results');
+  }
+
+  // Init
+  updateHistoryBadge();
+</script>
+</body>
+</html>
